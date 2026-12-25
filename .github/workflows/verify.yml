@@ -7,7 +7,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: {java-version: "17", distribution: "zulu"}
       - uses: timheuer/base64-to-file@v1.2
-        with: {fileName: tiebalite.p12, encodedString: "${{ secrets.KEYSTORE }}"}
+        with: {fileName: tiebalite.p12, fileDir: "${{ github.workspace }}", encodedString: "${{ secrets.KEYSTORE }}"}
       - run: |
           ls -l tiebalite.p12; md5sum tiebalite.p12
           keytool -list -keystore tiebalite.p12 -storepass "${{ secrets.RELEASEKEYPASSWORD }}" -storetype PKCS12 || echo KEYTOOL_FAIL
