@@ -1,0 +1,14 @@
+name: Publish APK
+on: [workflow_dispatch]
+permissions: {contents: write, actions: read}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: "release-4.0.0-beta.3+9041202(390103)", run-id: 51790227647, github-token: "${{ secrets.GITHUB_TOKEN }}"}
+      - run: |
+          ls -l
+          cp "release-4.0.0-beta.3+9041202(390103).apk" TiebaLite-4.0.0-beta.3-arm64.apk
+          gh release upload v4.0.0-beta.3 TiebaLite-4.0.0-beta.3-arm64.apk --clobber -R gdemm/TiebaLite
+        env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
