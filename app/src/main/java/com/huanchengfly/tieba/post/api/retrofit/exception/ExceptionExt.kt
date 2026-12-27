@@ -13,7 +13,9 @@ fun Throwable.getErrorCode(): Int {
 }
 
 fun Throwable.getErrorMessage(): String {
-    return if (message.isNullOrEmpty()) {
+    return if (this is NullPointerException || this is IllegalStateException) {
+        "内容加载失败，下拉重试"
+    } else if (message.isNullOrEmpty()) {
         App.INSTANCE.getString(R.string.error_unknown)
     } else {
         message!!

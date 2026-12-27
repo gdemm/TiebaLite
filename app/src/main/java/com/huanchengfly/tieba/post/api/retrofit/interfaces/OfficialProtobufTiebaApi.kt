@@ -78,6 +78,7 @@ interface OfficialProtobufTiebaApi {
     @POST("/c/f/pb/floor?cmd=302002&format=protobuf")
     fun pbFloorFlow(
         @Body body: MyMultipartBody,
+        @Header(com.huanchengfly.tieba.post.api.Header.CLIENT_USER_TOKEN) clientUserToken: String? = null,
     ): Flow<PbFloorResponse>
 
     @POST("/c/c/post/add?cmd=309731&format=protobuf")

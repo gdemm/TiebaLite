@@ -34,7 +34,9 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -70,9 +72,24 @@ class SubPostsViewModel @Inject constructor() :
                     .flatMapConcat { it.producePartialChange() },
             )
 
+
+        private fun pbFloorWithFallback(threadId: Long, postId: Long, forumId: Long, page: Int, subPostId: Long): Flow<PbFloorResponse> = flow {
+            suspend fun req(guest: Boolean = false, useV12: Boolean = false) =
+                TiebaApi.getInstance().pbFloorFlow(threadId, postId, forumId, page, subPostId, guest, useV12).first()
+            var resp = runCatching { req() }.getOrNull()
+            if (resp?.data_?.post == null) {
+                for (shape in listOf<suspend () -> PbFloorResponse>(
+                    { req(guest = true) }, { req(guest = true, useV12 = true) }, { req(useV12 = true) }
+                )) {
+                    val c = runCatching { shape() }.getOrNull()
+                    if (c?.data_?.post != null) { resp = c; break }
+                }
+            }
+            emit(resp ?: throw com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException)
+        }
+
         private fun SubPostsUiIntent.Load.producePartialChange(): Flow<SubPostsPartialChange.Load> =
-            TiebaApi.getInstance()
-                .pbFloorFlow(threadId, postId, forumId, page, subPostId)
+            pbFloorWithFallback(threadId, postId, forumId, page, subPostId)
                 .map<PbFloorResponse, SubPostsPartialChange.Load> { response ->
                     val post = checkNotNull(response.data_?.post)
                     val page = checkNotNull(response.data_?.page)
@@ -102,8 +119,7 @@ class SubPostsViewModel @Inject constructor() :
                 .catch { emit(SubPostsPartialChange.Load.Failure(it)) }
 
         private fun SubPostsUiIntent.LoadMore.producePartialChange(): Flow<SubPostsPartialChange.LoadMore> =
-            TiebaApi.getInstance()
-                .pbFloorFlow(threadId, postId, forumId, page, subPostId)
+            pbFloorWithFallback(threadId, postId, forumId, page, subPostId)
                 .map<PbFloorResponse, SubPostsPartialChange.LoadMore> { response ->
                     val page = checkNotNull(response.data_?.page)
                     val subPosts = response.data_?.subpost_list.orEmpty().map {

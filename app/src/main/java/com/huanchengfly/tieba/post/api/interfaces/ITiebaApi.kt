@@ -1441,6 +1441,8 @@ interface ITiebaApi {
         forumId: Long = 0L,
         page: Int = 1,
         subPostId: Long = 0L,
+        guest: Boolean = false,
+        useV12: Boolean = false,
     ): Flow<PbFloorResponse>
 
     /**

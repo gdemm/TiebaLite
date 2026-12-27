@@ -1311,13 +1311,18 @@ object MixedTiebaApiImpl : ITiebaApi {
         postId: Long,
         forumId: Long,
         page: Int,
-        subPostId: Long
+        subPostId: Long,
+        guest: Boolean,
+        useV12: Boolean
     ): Flow<PbFloorResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V22_API.pbFloorFlow(
+        val version = if (useV12) ClientVersion.TIEBA_V12 else ClientVersion.TIEBA_V22
+        val api = if (useV12) RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API
+            else RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V22_API
+        return api.pbFloorFlow(
             buildProtobufRequestBody(
                 PbFloorRequest(
                     PbFloorRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V22),
+                        common = buildCommonRequest(clientVersion = version, bduss = if (guest) "" else null, stoken = if (guest) "" else null),
                         forum_id = forumId,
                         kz = threadId,
                         pid = postId,
@@ -1330,9 +1335,10 @@ object MixedTiebaApiImpl : ITiebaApi {
                         ori_ugc_type = 0
                     )
                 ),
-                clientVersion = ClientVersion.TIEBA_V22,
+                clientVersion = version,
                 needSToken = false
-            )
+            ),
+            clientUserToken = if (guest) "" else null
         )
     }
 
