@@ -1236,12 +1236,18 @@ object MixedTiebaApiImpl : ITiebaApi {
         stType: String,
         mark: Int,
         lastPostId: Long?,
+        foldComment: Boolean,
+        guest: Boolean,
     ): Flow<PbPageResponse> {
         return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.pbPageFlow(
             buildProtobufRequestBody(
                 PbPageRequest(
                     PbPageRequestData(
-                        common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V12),
+                        common = buildCommonRequest(
+                            clientVersion = ClientVersion.TIEBA_V12,
+                            bduss = if (guest) "" else null,
+                            stoken = if (guest) "" else null
+                        ),
                         kz = threadId,
                         pid = postId,
                         pn = page,
@@ -1265,7 +1271,7 @@ object MixedTiebaApiImpl : ITiebaApi {
                         from_smart_frs = 0,
                         immersion_video_comment_source = 0,
                         is_comm_reverse = 0,
-                        is_fold_comment_req = 0,
+                        is_fold_comment_req = if (foldComment) 1 else 0,
                         is_jumpfloor = 0,
                         jumpfloor_num = 0,
                         need_repost_recommend_forum = 0,
@@ -1289,7 +1295,8 @@ object MixedTiebaApiImpl : ITiebaApi {
                         with_floor = 1
                     )
                 ),
-                clientVersion = ClientVersion.TIEBA_V12
+                clientVersion = ClientVersion.TIEBA_V12,
+                needSToken = !guest
             )
         )
     }

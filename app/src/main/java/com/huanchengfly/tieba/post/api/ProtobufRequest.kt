@@ -103,7 +103,7 @@ fun buildCommonRequest(
     ClientVersion.TIEBA_V12, ClientVersion.TIEBA_V22 -> {
         val isV22 = clientVersion == ClientVersion.TIEBA_V22
         CommonRequest(
-            BDUSS = AccountUtil.getBduss(),
+            BDUSS = bduss ?: AccountUtil.getBduss(),
             _client_id = ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
             _client_type = 2,
             _client_version = clientVersion.version,
@@ -143,11 +143,11 @@ fun buildCommonRequest(
             sdk_ver = if (isV22) "3.36.0" else "2.34.0",
             start_scheme = "",
             start_type = 1,
-            stoken = AccountUtil.getSToken(),
+            stoken = stoken ?: AccountUtil.getSToken(),
             swan_game_ver = if (isV22) "2035000" else "1038000",
             tbs = if (isV22) null else tbs,
             user_agent = getUserAgent("tieba/${clientVersion.version}"),
-            z_id = AccountUtil.getAccountInfo { zid }
+            z_id = if (bduss != null) null else AccountUtil.getAccountInfo { zid }
         )
     }
 

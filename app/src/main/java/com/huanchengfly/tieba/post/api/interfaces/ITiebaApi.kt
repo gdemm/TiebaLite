@@ -1421,6 +1421,8 @@ interface ITiebaApi {
         stType: String = "",
         mark: Int = 0,
         lastPostId: Long? = null,
+        foldComment: Boolean = false,
+        guest: Boolean = false,
     ): Flow<PbPageResponse>
 
     /**
