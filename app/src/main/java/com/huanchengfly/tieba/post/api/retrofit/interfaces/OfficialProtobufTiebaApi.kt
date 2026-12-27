@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.retrofit.interfaces
 
+import com.huanchengfly.tieba.post.api.Header
 import com.huanchengfly.tieba.post.api.models.protos.addPost.AddPostResponse
 import com.huanchengfly.tieba.post.api.models.protos.forumRecommend.ForumRecommendResponse
 import com.huanchengfly.tieba.post.api.models.protos.forumRuleDetail.ForumRuleDetailResponse
@@ -71,6 +72,8 @@ interface OfficialProtobufTiebaApi {
     @POST("/c/f/pb/page?cmd=302001&format=protobuf")
     fun pbPageFlow(
         @Body body: MyMultipartBody,
+        // 传空串可占位，阻止拦截器补上登录 uid（真游客请求）
+        @Header(Header.CLIENT_USER_TOKEN) clientUserToken: String? = null,
     ): Flow<PbPageResponse>
 
     @POST("/c/f/pb/floor?cmd=302002&format=protobuf")

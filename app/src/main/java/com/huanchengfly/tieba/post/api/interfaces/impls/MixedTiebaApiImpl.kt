@@ -1238,13 +1238,17 @@ object MixedTiebaApiImpl : ITiebaApi {
         lastPostId: Long?,
         foldComment: Boolean,
         guest: Boolean,
+        useV22: Boolean,
     ): Flow<PbPageResponse> {
-        return RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API.pbPageFlow(
+        val version = if (useV22) ClientVersion.TIEBA_V22 else ClientVersion.TIEBA_V12
+        val api = if (useV22) RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V22_API
+            else RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API
+        return api.pbPageFlow(
             buildProtobufRequestBody(
                 PbPageRequest(
                     PbPageRequestData(
                         common = buildCommonRequest(
-                            clientVersion = ClientVersion.TIEBA_V12,
+                            clientVersion = version,
                             bduss = if (guest) "" else null,
                             stoken = if (guest) "" else null
                         ),
@@ -1295,9 +1299,10 @@ object MixedTiebaApiImpl : ITiebaApi {
                         with_floor = 1
                     )
                 ),
-                clientVersion = ClientVersion.TIEBA_V12,
+                clientVersion = version,
                 needSToken = !guest
-            )
+            ),
+            clientUserToken = if (guest) "" else null
         )
     }
 

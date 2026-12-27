@@ -50,6 +50,7 @@ object PbPageRepository {
             reqSortType: Int = sortType,
             foldComment: Boolean = false,
             guest: Boolean = false,
+            useV22: Boolean = false,
         ): PbPageResponse = TiebaApi.getInstance()
             .pbPageFlow(
                 threadId,
@@ -64,6 +65,7 @@ object PbPageRepository {
                 lastPostId = lastPostId,
                 foldComment = foldComment,
                 guest = guest,
+                useV22 = useV22,
             )
             .first()
 
@@ -75,6 +77,8 @@ object PbPageRepository {
                 { request(reqPage = 1) },
                 { request(reqPage = if (page == 0) 1 else page, foldComment = true) },
                 { request(reqPage = 1, reqSortType = 2, guest = true) },
+                { request(reqPage = if (page == 0) 1 else page, guest = true, useV22 = true) },
+                { request(reqPage = 1, guest = true, useV22 = true) },
             )
             for (shape in shapes) {
                 val candidate = runCatching { shape() }.getOrNull() ?: continue
