@@ -76,6 +76,10 @@ interface OfficialProtobufTiebaApi {
         @Header(com.huanchengfly.tieba.post.api.Header.CUID) cuid: String? = null,
         @Header(com.huanchengfly.tieba.post.api.Header.CUID_GALAXY2) cuidGalaxy2: String? = null,
         @Header(com.huanchengfly.tieba.post.api.Header.COOKIE) cookie: String? = null,
+        // 游客请求传空串占位，阻止拦截器补上本机 c3_aid（ANDROID_ID 派生，
+        // beta.6 游客请求仍带真实设备标识，服务端可关联回本机继续过滤）
+        @Header(com.huanchengfly.tieba.post.api.Header.CUID_GALAXY3) cuidGalaxy3: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.CLIENT_LOG_ID) clientLogId: String? = null,
     ): Flow<PbPageResponse>
 
     @POST("/c/f/pb/floor?cmd=302002&format=protobuf")
@@ -85,6 +89,8 @@ interface OfficialProtobufTiebaApi {
         @Header(com.huanchengfly.tieba.post.api.Header.CUID) cuid: String? = null,
         @Header(com.huanchengfly.tieba.post.api.Header.CUID_GALAXY2) cuidGalaxy2: String? = null,
         @Header(com.huanchengfly.tieba.post.api.Header.COOKIE) cookie: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.CUID_GALAXY3) cuidGalaxy3: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.CLIENT_LOG_ID) clientLogId: String? = null,
     ): Flow<PbFloorResponse>
 
     @POST("/c/c/post/add?cmd=309731&format=protobuf")

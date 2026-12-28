@@ -37,6 +37,7 @@ import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.TitleCentredToolbar
+import com.huanchengfly.tieba.post.ui.widgets.compose.UpdateDialogHost
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.launchUrl
 import com.ramcosta.composedestinations.annotation.Destination
@@ -48,6 +49,8 @@ fun AboutPage(
     navigator: DestinationsNavigator,
 ) {
     var lastClickTime by remember { mutableLongStateOf(0L) }
+    var manualCheckSignal by remember { mutableIntStateOf(0) }
+    UpdateDialogHost(manualCheckSignal = manualCheckSignal)
     var clickCount by remember { mutableIntStateOf(0) }
 
     MyScaffold(
@@ -100,11 +103,25 @@ fun AboutPage(
                         contentColor = ExtendedTheme.colors.text
                     ),
                     onClick = {
-                        launchUrl(context, navigator, "https://github.com/HuanCheng65/TiebaLite")
+                        launchUrl(context, navigator, "https://github.com/gdemm/TiebaLite")
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(text = stringResource(id = R.string.source_code), modifier = Modifier.padding(vertical = 4.dp))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    shape = RoundedCornerShape(100),
+                    colors = ButtonDefaults.textButtonColors(
+                        backgroundColor = ExtendedTheme.colors.text.copy(
+                            alpha = 0.1f
+                        ),
+                        contentColor = ExtendedTheme.colors.text
+                    ),
+                    onClick = { manualCheckSignal++ },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "检查更新", modifier = Modifier.padding(vertical = 4.dp))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

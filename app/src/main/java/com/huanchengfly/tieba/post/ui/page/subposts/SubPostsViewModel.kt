@@ -77,12 +77,27 @@ class SubPostsViewModel @Inject constructor() :
             suspend fun req(guest: Boolean = false, useV12: Boolean = false) =
                 TiebaApi.getInstance().pbFloorFlow(threadId, postId, forumId, page, subPostId, guest, useV12).first()
             var resp = runCatching { req() }.getOrNull()
-            if (resp?.data_?.post == null) {
+            // 楼中楼被过滤时 post 还在、subpost_list 为空，beta.6 只在 post 为空时
+            // 才兜底，点开楼中楼仍是空的。空列表也触发游客兜底。
+            if (resp?.data_?.post == null || resp.data_?.subpost_list.isNullOrEmpty()) {
                 for (shape in listOf<suspend () -> PbFloorResponse>(
                     { req(guest = true) }, { req(guest = true, useV12 = true) }, { req(useV12 = true) }
                 )) {
-                    val c = runCatching { shape() }.getOrNull()
-                    if (c?.data_?.post != null) { resp = c; break }
+                    val c = runCatching { shape() }.getOrNull() ?: continue
+                    val cd = c.data_ ?: continue
+                    if (cd.post == null) continue
+                    if (!cd.subpost_list.isNullOrEmpty() || resp?.data_?.post == null) {
+                        val fb = resp?.data_
+                        resp = if (fb == null) c else c.copy(
+                            data_ = cd.copy(
+                                page = cd.page ?: fb.page,
+                                anti = cd.anti ?: fb.anti,
+                                thread = cd.thread ?: fb.thread,
+                                forum = cd.forum ?: fb.forum,
+                            )
+                        )
+                        if (!cd.subpost_list.isNullOrEmpty()) break
+                    }
                 }
             }
             emit(resp ?: throw com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException)

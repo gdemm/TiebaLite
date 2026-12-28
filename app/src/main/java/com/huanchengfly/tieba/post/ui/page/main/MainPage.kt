@@ -46,6 +46,7 @@ import com.huanchengfly.tieba.post.ui.utils.MainNavigationContentPosition
 import com.huanchengfly.tieba.post.ui.utils.MainNavigationType
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoadHorizontalPager
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
+import com.huanchengfly.tieba.post.ui.widgets.compose.UpdateDialogHost
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootNavGraph
@@ -108,6 +109,9 @@ fun MainPage(
         prop1 = MainUiState::messageCount,
         initial = 0
     )
+
+    // 应用内更新：进主页静默检查一次，有新版弹窗应用内下载安装
+    UpdateDialogHost(autoCheck = true)
 
     val notificationCountFlow = LocalNotificationCountFlow.current
     LaunchedEffect(null) {

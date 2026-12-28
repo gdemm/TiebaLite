@@ -1308,7 +1308,9 @@ object MixedTiebaApiImpl : ITiebaApi {
             clientUserToken = if (guest) "" else null,
             cuid = if (guest) guestCuid() else null,
             cuidGalaxy2 = if (guest) guestCuid() else null,
-            cookie = if (guest) "ka=open" else null
+            cookie = if (guest) "ka=open" else null,
+            cuidGalaxy3 = if (guest) "" else null,
+            clientLogId = if (guest) System.currentTimeMillis().toString() else null
         )
     }
 
@@ -1347,7 +1349,9 @@ object MixedTiebaApiImpl : ITiebaApi {
             clientUserToken = if (guest) "" else null,
             cuid = if (guest) guestCuid() else null,
             cuidGalaxy2 = if (guest) guestCuid() else null,
-            cookie = if (guest) "ka=open" else null
+            cookie = if (guest) "ka=open" else null,
+            cuidGalaxy3 = if (guest) "" else null,
+            clientLogId = if (guest) System.currentTimeMillis().toString() else null
         )
     }
 
