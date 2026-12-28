@@ -256,4 +256,5 @@ dependencies {
     implementation(libs.immersionbar)
 
     implementation(libs.ucrop)
+    implementation(libs.xxpermissions)
 }
