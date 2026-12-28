@@ -73,7 +73,11 @@ fun buildCommonRequest(
     bduss: String? = null,
     stoken: String? = null,
     tbs: String? = null,
-): CommonRequest = when (clientVersion) {
+    guestIdentity: Boolean = false,
+): CommonRequest {
+    // 游客兜底用全新随机设备标识，避免服务端按 cuid/imei 把请求关联回登录账号继续过滤回复
+    val guestCuid = if (guestIdentity) java.util.UUID.randomUUID().toString().replace("-", "") else null
+    return when (clientVersion) {
     ClientVersion.TIEBA_V11 -> {
         CommonRequest(
             BDUSS = bduss ?: AccountUtil.getBduss(),
@@ -104,19 +108,19 @@ fun buildCommonRequest(
         val isV22 = clientVersion == ClientVersion.TIEBA_V22
         CommonRequest(
             BDUSS = bduss ?: AccountUtil.getBduss(),
-            _client_id = ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
+            _client_id = if (guestIdentity) "wappc_${System.currentTimeMillis()}_guest" else ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
             _client_type = 2,
             _client_version = clientVersion.version,
             _os_version = "${Build.VERSION.SDK_INT}",
-            _phone_imei = MobileInfoUtil.getIMEI(context),
+            _phone_imei = if (guestIdentity) "" else MobileInfoUtil.getIMEI(context),
             _timestamp = System.currentTimeMillis(),
             active_timestamp = ClientUtils.activeTimestamp,
-            android_id = base64Encode(UIDUtil.getAndroidId("000")),
+            android_id = if (guestIdentity) "" else base64Encode(UIDUtil.getAndroidId("000")),
             brand = Build.BRAND,
-            c3_aid = UIDUtil.getAid(),
+            c3_aid = if (guestIdentity) "" else UIDUtil.getAid(),
             cmode = 1,
-            cuid = CuidUtils.getNewCuid(),
-            cuid_galaxy2 = CuidUtils.getNewCuid(),
+            cuid = guestCuid ?: CuidUtils.getNewCuid(),
+            cuid_galaxy2 = guestCuid ?: CuidUtils.getNewCuid(),
             cuid_gid = "",
             event_day = SimpleDateFormat("yyyyMdd", Locale.getDefault()).format(
                 Date(
@@ -136,7 +140,7 @@ fun buildCommonRequest(
             personalized_rec_switch = 1,
             pversion = "1.0.3",
             q_type = 0,
-            sample_id = ClientUtils.sampleId,
+            sample_id = if (guestIdentity) null else ClientUtils.sampleId,
             scr_dip = App.ScreenInfo.DENSITY.toDouble(),
             scr_h = getScreenHeight(),
             scr_w = getScreenWidth(),
@@ -164,10 +168,10 @@ fun buildCommonRequest(
             android_id = UIDUtil.getAndroidId("000"),
             applist = "",
             brand = Build.BRAND,
-            c3_aid = UIDUtil.getAid(),
+            c3_aid = if (guestIdentity) "" else UIDUtil.getAid(),
             cmode = 1,
-            cuid = CuidUtils.getNewCuid(),
-            cuid_galaxy2 = CuidUtils.getNewCuid(),
+            cuid = guestCuid ?: CuidUtils.getNewCuid(),
+            cuid_galaxy2 = guestCuid ?: CuidUtils.getNewCuid(),
             cuid_gid = "",
             device_score = "${DeviceUtils.getDeviceScore()}",
             event_day = SimpleDateFormat("yyyyMdd", Locale.getDefault()).format(
@@ -188,7 +192,7 @@ fun buildCommonRequest(
             personalized_rec_switch = 1,
             pversion = "1.0.3",
             q_type = 0,
-            sample_id = ClientUtils.sampleId,
+            sample_id = if (guestIdentity) null else ClientUtils.sampleId,
             scr_dip = App.ScreenInfo.DENSITY.toDouble(),
             scr_h = getScreenHeight(),
             scr_w = getScreenWidth(),
@@ -201,5 +205,6 @@ fun buildCommonRequest(
             user_agent = getUserAgent("tieba/${clientVersion.version}"),
             z_id = AccountUtil.getAccountInfo { zid }
         )
+    }
     }
 }

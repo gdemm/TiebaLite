@@ -1225,6 +1225,8 @@ object MixedTiebaApiImpl : ITiebaApi {
         )
     }
 
+    private fun guestCuid(): String = java.util.UUID.randomUUID().toString().replace("-", "")
+
     override fun pbPageFlow(
         threadId: Long,
         page: Int,
@@ -1250,7 +1252,8 @@ object MixedTiebaApiImpl : ITiebaApi {
                         common = buildCommonRequest(
                             clientVersion = version,
                             bduss = if (guest) "" else null,
-                            stoken = if (guest) "" else null
+                            stoken = if (guest) "" else null,
+                            guestIdentity = guest
                         ),
                         kz = threadId,
                         pid = postId,
@@ -1302,7 +1305,10 @@ object MixedTiebaApiImpl : ITiebaApi {
                 clientVersion = version,
                 needSToken = !guest
             ),
-            clientUserToken = if (guest) "" else null
+            clientUserToken = if (guest) "" else null,
+            cuid = if (guest) guestCuid() else null,
+            cuidGalaxy2 = if (guest) guestCuid() else null,
+            cookie = if (guest) "ka=open" else null
         )
     }
 
@@ -1322,7 +1328,7 @@ object MixedTiebaApiImpl : ITiebaApi {
             buildProtobufRequestBody(
                 PbFloorRequest(
                     PbFloorRequestData(
-                        common = buildCommonRequest(clientVersion = version, bduss = if (guest) "" else null, stoken = if (guest) "" else null),
+                        common = buildCommonRequest(clientVersion = version, bduss = if (guest) "" else null, stoken = if (guest) "" else null, guestIdentity = guest),
                         forum_id = forumId,
                         kz = threadId,
                         pid = postId,
@@ -1338,7 +1344,10 @@ object MixedTiebaApiImpl : ITiebaApi {
                 clientVersion = version,
                 needSToken = false
             ),
-            clientUserToken = if (guest) "" else null
+            clientUserToken = if (guest) "" else null,
+            cuid = if (guest) guestCuid() else null,
+            cuidGalaxy2 = if (guest) guestCuid() else null,
+            cookie = if (guest) "ka=open" else null
         )
     }
 

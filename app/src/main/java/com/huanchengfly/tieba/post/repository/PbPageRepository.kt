@@ -27,11 +27,27 @@ object PbPageRepository {
 
     private fun PbPageResponse.needsFallback(seeLz: Boolean): Boolean {
         if (seeLz || hasReplies()) return false
-        val data = data_ ?: return false
-        val replyNum = data.thread?.replyNum ?: 0
-        // 帖子明明有回复，接口却只给一楼（或空列表）：多见于审核中/部分可见帖，
-        // 登录态请求会被服务端过滤，游客形状反而能拿到回复。
-        return replyNum > 1 || data.post_list.isEmpty()
+        // 不再用 replyNum 把关：审核/部分可见帖被过滤时 thread.replyNum 本身
+        // 也可能被压到 0/1，beta.5 因此根本没触发兜底。只要没拿到回复就探测，
+        // 真·零回复帖多几次请求无害，拿不到回复仍保留原响应。
+        return data_ != null
+    }
+
+    // 游客响应可能缺 anti/forum/page 等字段，缺的从原响应补，避免 transform/UI 抛错
+    private fun PbPageResponse.mergedWith(fallback: PbPageResponse?): PbPageResponse {
+        val data = data_ ?: return this
+        val fb = fallback?.data_ ?: return this
+        return copy(
+            data_ = data.copy(
+                user = data.user ?: fb.user,
+                forum = data.forum ?: fb.forum,
+                page = data.page ?: fb.page,
+                anti = data.anti ?: fb.anti,
+                thread = data.thread ?: fb.thread,
+                user_list = if (data.user_list.isEmpty()) fb.user_list else data.user_list,
+                first_floor_post = data.first_floor_post ?: fb.first_floor_post,
+            )
+        )
     }
 
     fun pbPage(
@@ -69,26 +85,29 @@ object PbPageRepository {
             )
             .first()
 
-        var response = request()
-        if (response.needsFallback(seeLz)) {
-            // 依次换请求形状探测，拿到回复就停；都拿不到则保留原响应。
+        // 首请求报错（error_code 非 0 被拦截器抛成异常）也不能直接死：
+        // beta.5 在这里没有兜底，点评论直接报错。先记下异常，游客形态救回来就用。
+        val firstResult = runCatching { request() }
+        var response = firstResult.getOrNull()
+        if (response == null || response.needsFallback(seeLz)) {
             val shapes: List<suspend () -> PbPageResponse> = listOf(
                 { request(reqPage = if (page == 0) 1 else page, guest = true) },
-                { request(reqPage = 1) },
-                { request(reqPage = if (page == 0) 1 else page, foldComment = true) },
-                { request(reqPage = 1, reqSortType = 2, guest = true) },
+                { request(reqPage = 1, guest = true) },
                 { request(reqPage = if (page == 0) 1 else page, guest = true, useV22 = true) },
                 { request(reqPage = 1, guest = true, useV22 = true) },
+                { request(reqPage = 1, reqSortType = 2, guest = true) },
+                { request(reqPage = if (page == 0) 1 else page, foldComment = true, guest = true) },
             )
             for (shape in shapes) {
                 val candidate = runCatching { shape() }.getOrNull() ?: continue
-                if (candidate.hasReplies()) {
-                    response = candidate
-                    break
+                if (candidate.hasReplies() || response == null) {
+                    response = candidate.mergedWith(response)
+                    if (candidate.hasReplies()) break
                 }
             }
         }
-        emit(transform(response))
+        val finalResponse = response ?: throw firstResult.exceptionOrNull() ?: TiebaUnknownException
+        emit(transform(finalResponse))
     }
 
     private fun transform(response: PbPageResponse): PbPageResponse {

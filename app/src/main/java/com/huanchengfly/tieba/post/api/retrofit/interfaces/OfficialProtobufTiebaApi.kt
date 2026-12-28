@@ -73,12 +73,18 @@ interface OfficialProtobufTiebaApi {
         @Body body: MyMultipartBody,
         // 传空串可占位，阻止拦截器补上登录 uid（真游客请求）
         @Header(com.huanchengfly.tieba.post.api.Header.CLIENT_USER_TOKEN) clientUserToken: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.CUID) cuid: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.CUID_GALAXY2) cuidGalaxy2: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.COOKIE) cookie: String? = null,
     ): Flow<PbPageResponse>
 
     @POST("/c/f/pb/floor?cmd=302002&format=protobuf")
     fun pbFloorFlow(
         @Body body: MyMultipartBody,
         @Header(com.huanchengfly.tieba.post.api.Header.CLIENT_USER_TOKEN) clientUserToken: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.CUID) cuid: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.CUID_GALAXY2) cuidGalaxy2: String? = null,
+        @Header(com.huanchengfly.tieba.post.api.Header.COOKIE) cookie: String? = null,
     ): Flow<PbFloorResponse>
 
     @POST("/c/c/post/add?cmd=309731&format=protobuf")
