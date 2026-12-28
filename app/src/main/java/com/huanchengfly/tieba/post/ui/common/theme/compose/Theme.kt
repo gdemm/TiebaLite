@@ -465,13 +465,13 @@ fun TiebaLiteTheme(
         }
     }
 
-    val useDynamicTheme = isDynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-    val extendedColors = if (!useDynamicTheme || ThemeUtil.isTranslucentTheme(theme)) {
-        getThemeColorForTheme(theme)
-    } else {
-        getDynamicColor(theme, dynamicTonalPalette(context))
-    }
+    // Explicit SDK check in the branch so lint NewApi can prove the guard
+    val extendedColors =
+        if (isDynamicTheme && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !ThemeUtil.isTranslucentTheme(theme)) {
+            getDynamicColor(theme, dynamicTonalPalette(context))
+        } else {
+            getThemeColorForTheme(theme)
+        }
 
     val colors = getColorPalette(isDarkColorPalette, extendedColors)
 
