@@ -6,9 +6,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
-        with: {name: "release-4.0.0-beta.5+42f482f(390105)", run-id: 52112296086, github-token: "${{ secrets.GITHUB_TOKEN }}"}
+        with: {name: "release-4.0.0-beta.6+bd21bfc(390106)", run-id: 52240979632, github-token: "${{ secrets.GITHUB_TOKEN }}"}
       - run: |
           ls -l
-          cp "release-4.0.0-beta.5+42f482f(390105).apk" TiebaLite-4.0.0-beta.5-arm64.apk
-          gh release upload v4.0.0-beta.5 TiebaLite-4.0.0-beta.5-arm64.apk --clobber -R gdemm/TiebaLite
+          cp "release-4.0.0-beta.6+bd21bfc(390106).apk" TiebaLite-4.0.0-beta.6-arm64.apk
+          gh release upload v4.0.0-beta.6 TiebaLite-4.0.0-beta.6-arm64.apk --clobber -R gdemm/TiebaLite
         env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
