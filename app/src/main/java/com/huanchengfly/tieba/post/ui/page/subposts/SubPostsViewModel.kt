@@ -77,7 +77,7 @@ class SubPostsViewModel @Inject constructor() :
             suspend fun req(guest: Boolean = false, useV12: Boolean = false) =
                 TiebaApi.getInstance().pbFloorFlow(threadId, postId, forumId, page, subPostId, guest, useV12).first()
             // 游客优先，异常/空子回复互换登录态；全部失败才抛带摘要异常
-            val shapes = listOf(
+            val shapes: List<Pair<String, suspend () -> PbFloorResponse>> = listOf(
                 "游客" to suspend { req(guest = true) },
                 "游客V12" to suspend { req(guest = true, useV12 = true) },
                 "登录" to suspend { req() },

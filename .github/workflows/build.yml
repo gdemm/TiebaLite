@@ -42,7 +42,13 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/4.0-dev' }}
 
       - name: Build with Gradle
-        run: ./gradlew assembleRelease
+        run: |
+          set +e
+          ./gradlew assembleRelease testReleaseUnitTest --console=plain > build.log 2>&1
+          code=$?
+          grep -E "^e: |FAILED|error:" build.log | head -50 | while IFS= read -r line; do echo "::error::$line"; done
+          tail -30 build.log
+          exit $code
 
       - name: Read Output Metadata
         id: read_output_metadata

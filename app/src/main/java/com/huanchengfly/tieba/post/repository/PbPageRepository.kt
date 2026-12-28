@@ -146,7 +146,7 @@ object PbPageRepository {
                 break
             }
             // 只有 1 楼：先留着，继续试其他形态找回复
-            if (best == null || !best.isUsable()) best = candidate.mergedWith(best)
+            if (best?.isUsable() != true) best = candidate.mergedWith(best)
         }
         val finalResponse = best?.takeIf { it.isUsable() }
             ?: throw PbPageAllFailedException(diag.joinToString("；"))

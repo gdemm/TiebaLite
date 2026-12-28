@@ -55,18 +55,18 @@ object AppUpdater {
     }
 
     suspend fun checkLatest(): Release? = withContext(Dispatchers.IO) {
-        runCatching {
+        val mirror = runCatching {
             val mirrorRequest = Request.Builder()
                 .url(MIRROR_LATEST_URL)
                 .header("User-Agent", "TiebaLite/${BuildConfig.VERSION_NAME}")
                 .build()
             client.newCall(mirrorRequest).execute().use { response ->
                 if (response.isSuccessful) {
-                    val body = response.body?.string()
-                    if (!body.isNullOrBlank()) parseMirror(body)?.let { return@withContext it }
-                }
+                    response.body?.string()?.takeIf { it.isNotBlank() }?.let { parseMirror(it) }
+                } else null
             }
-        }
+        }.getOrNull()
+        if (mirror != null) return@withContext mirror
         val request = Request.Builder()
             .url(FEED_URL)
             .header("User-Agent", "TiebaLite/${BuildConfig.VERSION_NAME}")
