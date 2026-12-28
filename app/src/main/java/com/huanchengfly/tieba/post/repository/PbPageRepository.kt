@@ -127,42 +127,38 @@ object PbPageRepository {
     }
 
     private fun transform(response: PbPageResponse): PbPageResponse {
-        if (response.data_ == null) {
-            throw TiebaUnknownException
-        }
-        if (response.data_.post_list.isEmpty()) {
+        val rawData = response.data_ ?: throw TiebaUnknownException
+        if (rawData.post_list.isEmpty()) {
             throw EmptyDataException
         }
         // 游客响应可能缺 page/forum/anti/thread.author，缺字段补默认值而不是
         // 抛 TiebaUnknownException——beta.6 在部分设备上拿到回复却因缺字段
         // 被 transform/UI 判死，表现为点评论报错/不显示。
-        val data = response.data_.copy(
-            page = response.data_.page ?: Page(current_page = 1, new_total_page = 1),
-            forum = response.data_.forum ?: SimpleForum(),
-            anti = response.data_.anti ?: Anti(),
-            thread = response.data_.thread?.let { thread ->
-                if (thread.author != null) thread
-                else thread.copy(
-                    author = response.data_.user_list.firstOrNull { it.id == thread.authorId }
-                        ?: User(id = thread.authorId)
-                )
-            },
+        val thread = rawData.thread?.let { t ->
+            if (t.author != null) t
+            else t.copy(
+                author = rawData.user_list.firstOrNull { it.id == t.authorId }
+                    ?: User(id = t.authorId)
+            )
+        } ?: throw TiebaUnknownException
+        val author = thread.author ?: throw TiebaUnknownException
+        val data = rawData.copy(
+            page = rawData.page ?: Page(current_page = 1, new_total_page = 1),
+            forum = rawData.forum ?: SimpleForum(),
+            anti = rawData.anti ?: Anti(),
+            thread = thread,
         )
-        if (data.thread?.author == null) {
-            throw TiebaUnknownException
-        }
-        val response = response.copy(data_ = data)
-        val userList = response.data_.user_list
+        val userList = data.user_list
         fun authorOf(authorId: Long, existing: User?): User =
             existing ?: userList.firstOrNull { user -> user.id == authorId }
             ?: User(id = authorId)
-        val postList = response.data_.post_list.map {
-            val author = authorOf(it.author_id, it.author)
+        val postList = data.post_list.map {
+            val postAuthor = authorOf(it.author_id, it.author)
             it.copy(
-                author_id = author.id,
-                author = author,
-                from_forum = response.data_.forum,
-                tid = response.data_.thread.id,
+                author_id = postAuthor.id,
+                author = postAuthor,
+                from_forum = data.forum,
+                tid = thread.id,
                 sub_post_list = it.sub_post_list?.copy(
                     sub_post_list = it.sub_post_list.sub_post_list.map { subPost ->
                         subPost.copy(
@@ -171,18 +167,18 @@ object PbPageRepository {
                     }
                 ),
                 origin_thread_info = OriginThreadInfo(
-                    author = response.data_.thread.author
+                    author = author
                 )
             )
         }
         val firstPost = postList.firstOrNull { it.floor == 1 }
-            ?: response.data_.first_floor_post?.copy(
-                author_id = response.data_.thread.author.id,
-                author = response.data_.thread.author,
-                from_forum = response.data_.forum,
-                tid = response.data_.thread.id,
-                sub_post_list = response.data_.first_floor_post.sub_post_list?.copy(
-                    sub_post_list = response.data_.first_floor_post.sub_post_list.sub_post_list.map { subPost ->
+            ?: data.first_floor_post?.copy(
+                author_id = author.id,
+                author = author,
+                from_forum = data.forum,
+                tid = thread.id,
+                sub_post_list = data.first_floor_post.sub_post_list?.copy(
+                    sub_post_list = data.first_floor_post.sub_post_list.sub_post_list.map { subPost ->
                         subPost.copy(
                             author = authorOf(subPost.author_id, subPost.author)
                         )
@@ -191,7 +187,7 @@ object PbPageRepository {
             )
 
         return response.copy(
-            data_ = response.data_.copy(
+            data_ = data.copy(
                 post_list = postList,
                 first_floor_post = firstPost,
             )
