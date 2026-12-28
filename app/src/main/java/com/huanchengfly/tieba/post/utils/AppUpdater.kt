@@ -79,11 +79,11 @@ object AppUpdater {
     }
 
     internal fun parseMirror(json: String): Release? {
-        val version = Regex("\"version\"\s*:\s*\"([^\"]+)\"")
+        val version = Regex("\"version\"\\\s*:\\\s*\"([^\"]+)\"")
             .find(json)?.groupValues?.get(1) ?: return null
-        val url = Regex("\"url\"\s*:\s*\"([^\"]+)\"")
+        val url = Regex("\"url\"\\\s*:\\\s*\"([^\"]+)\"")
             .find(json)?.groupValues?.get(1) ?: return null
-        val notes = Regex("\"notes\"\s*:\s*\"([^\"]*)\"")
+        val notes = Regex("\"notes\"\\\s*:\\\s*\"([^\"]*)\"")
             .find(json)?.groupValues?.get(1).orEmpty()
         return Release(tag = "v$version", version = version, notes = notes, apkUrl = url)
     }
