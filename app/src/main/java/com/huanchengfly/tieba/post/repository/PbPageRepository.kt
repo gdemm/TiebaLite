@@ -16,10 +16,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
-object EmptyDataException : TiebaException("data is empty!") {
-    override val code: Int
-        get() = -2
-}
 
 /** 全部形态都失败时抛出，message 带每种形态的结果摘要（无账号信息），错误页可读。 */
 class PbPageAllFailedException(detail: String) : TiebaException("评论加载失败：$detail") {
@@ -95,7 +91,6 @@ object PbPageRepository {
                 stType = from.takeIf { ST_TYPES.contains(it) }.orEmpty(),
                 mark = if (from == ThreadPageFrom.FROM_STORE) 1 else 0,
                 lastPostId = lastPostId,
-                foldComment = false,
                 guest = guest,
                 useV22 = useV22,
             )

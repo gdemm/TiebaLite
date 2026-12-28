@@ -121,9 +121,9 @@
 # OkHttp platform used only on JVM and when Conscrypt dependency is available.
 -dontwarn okhttp3.internal.platform.ConscryptPlatform
 
--keep class cn.jzvd.*{*;}
+-keep,allowshrinking,allowobfuscation class cn.jzvd.*{*;}
 
--keep class com.gyf.immersionbar.* {*;}
+-keep,allowshrinking,allowobfuscation class com.gyf.immersionbar.* {*;}
 -dontwarn com.gyf.immersionbar.**
 
 -keep class com.huanchengfly.tieba.post.models.** { *; }
@@ -141,7 +141,7 @@
 }
 
 # LitePal相关
--keep class org.litepal.** {
+-keep,allowshrinking,allowobfuscation class org.litepal.** {
     *;
 }
 
@@ -156,17 +156,16 @@
 # Matisse
 -dontwarn com.squareup.picasso.**
 -dontwarn com.zhihu.matisse.**
--keep class com.zhihu.matisse.**{*;}
+-keep,allowshrinking,allowobfuscation class com.zhihu.matisse.**{*;}
 
--keep class com.lijiankun24.** { *; }
+-keep,allowshrinking,allowobfuscation class com.lijiankun24.** { *; }
 
 # uCrop
 -dontwarn com.yalantis.ucrop**
--keep class com.yalantis.ucrop** { *; }
--keep interface com.yalantis.ucrop** { *; }
+-keep,allowshrinking,allowobfuscation class com.yalantis.ucrop** { *; }
+-keep,allowshrinking,allowobfuscation interface com.yalantis.ucrop** { *; }
 
 # kotlin
--keep class kotlin.** { *; }
 -keep class kotlin.Metadata { *; }
 -dontwarn kotlin.**
 -keepclassmembers class **$WhenMappings {
@@ -182,12 +181,12 @@
 
 # OkHttp3
 -dontwarn okhttp3.logging.**
--keep class okhttp3.internal.**{*;}
+-keep,allowshrinking,allowobfuscation class okhttp3.internal.**{*;}
 -dontwarn okio.**
 
 # Retrofit
 -dontwarn retrofit2.**
--keep class retrofit2.** { *; }
+-keep,allowshrinking,allowobfuscation class retrofit2.** { *; }
 -keep class com.alibaba.android.vlayout.ExposeLinearLayoutManagerEx { *; }
 -keep class androidx.recyclerview.widget.RecyclerView$LayoutManager { *; }
 -keep class androidx.recyclerview.widget.RecyclerView$LayoutParams { *; }
@@ -197,7 +196,7 @@
 
 -keep class com.huanchengfly.tieba.post.plugins.** { *; }
 
--keep class com.squareup.wire.** { *; }
+-keep,allowshrinking,allowobfuscation class com.squareup.wire.** { *; }
 
 # Keep `Companion` object fields of serializable classes.
 # This avoids serializer lookup through `getDeclaredClasses` as done for named companion objects.

@@ -70,7 +70,7 @@ android {
                 storePassword = keystoreProperties.getProperty("keystore.password")
                 keyAlias = keystoreProperties.getProperty("keystore.key.alias")
                 keyPassword = keystoreProperties.getProperty("keystore.key.password")
-                enableV1Signing = true
+                enableV1Signing = false // minSdk 24, v2+ suffices; v1 manifest costs ~120KB
                 enableV2Signing = true
                 enableV3Signing = true
                 enableV4Signing = true
@@ -108,6 +108,10 @@ android {
         }
     }
     namespace = "com.huanchengfly.tieba.post"
+    androidResources {
+        // App strings are zh/en only; drop library locales from resources.arsc
+        localeFilters += listOf("en", "zh")
+    }
 }
 
 androidComponents {
@@ -201,7 +205,6 @@ dependencies {
     implementation(libs.jetbrains.annotations)
 
     implementation(libs.kotlin.stdlib)
-    implementation(libs.kotlin.reflect)
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
@@ -250,7 +253,6 @@ dependencies {
     implementation(libs.jaredrummler.colorpicker)
 
     implementation(libs.matisse)
-    implementation(libs.xxpermissions)
     implementation(libs.immersionbar)
 
     implementation(libs.ucrop)

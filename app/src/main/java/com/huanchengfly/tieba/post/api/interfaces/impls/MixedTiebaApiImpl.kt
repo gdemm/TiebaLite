@@ -1238,7 +1238,6 @@ object MixedTiebaApiImpl : ITiebaApi {
         stType: String,
         mark: Int,
         lastPostId: Long?,
-        foldComment: Boolean,
         guest: Boolean,
         useV22: Boolean,
     ): Flow<PbPageResponse> {
@@ -1280,7 +1279,7 @@ object MixedTiebaApiImpl : ITiebaApi {
                         from_smart_frs = 0,
                         immersion_video_comment_source = 0,
                         is_comm_reverse = 0,
-                        is_fold_comment_req = if (foldComment) 1 else 0,
+                        is_fold_comment_req = 0,
                         is_jumpfloor = 0,
                         jumpfloor_num = 0,
                         need_repost_recommend_forum = 0,

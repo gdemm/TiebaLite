@@ -22,7 +22,6 @@ import com.huanchengfly.tieba.post.api.models.protos.renders
 import com.huanchengfly.tieba.post.api.models.protos.subPosts
 import com.huanchengfly.tieba.post.api.models.protos.updateAgreeStatus
 import com.huanchengfly.tieba.post.api.models.protos.updateCollectStatus
-import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorCode
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
 import com.huanchengfly.tieba.post.arch.BaseViewModel
@@ -35,7 +34,6 @@ import com.huanchengfly.tieba.post.arch.UiIntent
 import com.huanchengfly.tieba.post.arch.UiState
 import com.huanchengfly.tieba.post.arch.wrapImmutable
 import com.huanchengfly.tieba.post.removeAt
-import com.huanchengfly.tieba.post.repository.EmptyDataException
 import com.huanchengfly.tieba.post.repository.PbPageRepository
 import com.huanchengfly.tieba.post.ui.common.PbContentRender
 import com.huanchengfly.tieba.post.utils.BlockManager.shouldBlock
@@ -337,13 +335,7 @@ class ThreadViewModel @Inject constructor() :
                     }
                 }
                 .onStart { emit(ThreadPartialChange.LoadLatestPosts.Start) }
-                .catch {
-                    if (it is EmptyDataException) {
-                        emit(ThreadPartialChange.LoadLatestPosts.SuccessWithNoNewPost)
-                    } else {
-                        emit(ThreadPartialChange.LoadLatestPosts.Failure(it))
-                    }
-                }
+                .catch { emit(ThreadPartialChange.LoadLatestPosts.Failure(it)) }
 
         fun ThreadUiIntent.LoadMyLatestReply.producePartialChange(): Flow<ThreadPartialChange.LoadMyLatestReply> =
             PbPageRepository
