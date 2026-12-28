@@ -107,6 +107,13 @@ android {
             excludes += "DebugProbesKt.bin"
         }
     }
+    lint {
+        // compileSdk 37 stubs contain API 35+ methods (e.g. List.removeLast);
+        // lintVitalRelease only checks fatal issues, so NewApi must be fatal
+        // or assembleRelease silently ships calls that crash on older Android.
+        fatal += "NewApi"
+        checkReleaseBuilds = true
+    }
     namespace = "com.huanchengfly.tieba.post"
     androidResources {
         // App strings are zh/en only; drop library locales from resources.arsc
