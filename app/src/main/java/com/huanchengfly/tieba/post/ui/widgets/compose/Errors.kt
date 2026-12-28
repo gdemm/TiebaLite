@@ -235,6 +235,8 @@ fun ErrorTipScreen(
 
                     ErrorType.UNKNOWN -> {
                         Text(text = stringResource(id = R.string.message_unknown_error))
+                        // 带可读详情方便定位（异常类/码/信息，无账号凭据）
+                        Text(text = "$errorMessage" + (errorCode?.let { " ($it)" } ?: ""))
                     }
 
                     ErrorType.NOT_LOGGED_IN -> {

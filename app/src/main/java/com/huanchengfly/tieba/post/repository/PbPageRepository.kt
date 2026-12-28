@@ -5,10 +5,11 @@ import com.huanchengfly.tieba.post.api.models.protos.Anti
 import com.huanchengfly.tieba.post.api.models.protos.OriginThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.Page
 import com.huanchengfly.tieba.post.api.models.protos.SimpleForum
+import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.User
 import com.huanchengfly.tieba.post.api.models.protos.pbPage.PbPageResponse
+import com.huanchengfly.tieba.post.api.models.protos.pbPage.PbPageResponseData
 import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaException
-import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException
 import com.huanchengfly.tieba.post.ui.page.thread.ThreadPageFrom
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,12 @@ object EmptyDataException : TiebaException("data is empty!") {
         get() = -2
 }
 
+/** 全部形态都失败时抛出，message 带每种形态的结果摘要（无账号信息），错误页可读。 */
+class PbPageAllFailedException(detail: String) : TiebaException("评论加载失败：$detail") {
+    override val code: Int
+        get() = -3
+}
+
 object PbPageRepository {
     const val ST_TYPE_MENTION = "mention"
     const val ST_TYPE_STORE_THREAD = "store_thread"
@@ -28,24 +35,18 @@ object PbPageRepository {
     private fun PbPageResponse.hasReplies(): Boolean =
         data_?.post_list?.any { it.floor != 1 } == true
 
-    private fun PbPageResponse.needsFallback(): Boolean {
-        if (hasReplies()) return false
-        // 不再用 replyNum / seeLz 把关：审核/部分可见帖被过滤时 replyNum 本身
-        // 也可能被压到 0/1；某台设备上只看楼主开着时 beta.6 直接禁用兜底，
-        // 评论永远不显示。只要没拿到回复就用游客形态探测（seeLz 形态不变，
-        // 游客请求仍带 lz 参数），真·零回复帖多几次请求无害。
-        return data_ != null
-    }
-
-    // 候选响应必须真的有帖子列表才可接受：foldComment 形态实测返回空 data
-    // （无 post_list/forum/page/anti/thread），beta.6 在首请求报错时会把这种
-    // 空响应当结果，transform 直接抛 EmptyDataException 点评论报错。
     private fun PbPageResponse.isUsable(): Boolean =
         !data_?.post_list.isNullOrEmpty()
 
-    // 游客响应可能缺 anti/forum/page 等字段，缺的从原响应补，避免 transform/UI 抛错
+    private fun PbPageResponse.describe(): String {
+        val d = data_ ?: return "空data"
+        return "楼层${d.post_list.size} thread=${d.thread != null} page=${d.page != null}"
+    }
+
+    // 缺字段从另一响应补；thread 缺失是实测形状（游客响应偶发无 thread，
+    // beta.7 transform 在此抛 TiebaUnknownException 进错误页）
     private fun PbPageResponse.mergedWith(fallback: PbPageResponse?): PbPageResponse {
-        val data = data_ ?: return this
+        val data = data_ ?: return fallback ?: this
         val fb = fallback?.data_ ?: return this
         return copy(
             data_ = data.copy(
@@ -79,7 +80,7 @@ object PbPageRepository {
         suspend fun request(
             reqPage: Int = page,
             reqSortType: Int = sortType,
-            foldComment: Boolean = false,
+            reqSeeLz: Boolean = seeLz,
             guest: Boolean = false,
             useV22: Boolean = false,
         ): PbPageResponse = TiebaApi.getInstance()
@@ -87,61 +88,94 @@ object PbPageRepository {
                 threadId,
                 reqPage,
                 postId = postId,
-                seeLz = seeLz,
+                seeLz = reqSeeLz,
                 sortType = reqSortType,
                 back = back,
                 forumId = forumId,
                 stType = from.takeIf { ST_TYPES.contains(it) }.orEmpty(),
                 mark = if (from == ThreadPageFrom.FROM_STORE) 1 else 0,
                 lastPostId = lastPostId,
-                foldComment = foldComment,
+                foldComment = false,
                 guest = guest,
                 useV22 = useV22,
             )
             .first()
 
-        // 首请求报错（error_code 非 0 被拦截器抛成异常）也不能直接死：
-        // beta.5 在这里没有兜底，点评论直接报错。先记下异常，游客形态救回来就用。
-        val firstResult = runCatching { request() }
-        var response = firstResult.getOrNull()?.takeIf { it.isUsable() }
-        if (response == null || response.needsFallback()) {
-            val shapes: List<suspend () -> PbPageResponse> = listOf(
-                { request(reqPage = if (page == 0) 1 else page, guest = true) },
-                { request(reqPage = 1, guest = true) },
-                { request(reqPage = if (page == 0) 1 else page, guest = true, useV22 = true) },
-                { request(reqPage = 1, guest = true, useV22 = true) },
-                { request(reqPage = 1, reqSortType = 0, guest = true) },
-                { request(reqPage = 1, reqSortType = 2, guest = true) },
-            )
-            for (shape in shapes) {
-                val candidate = runCatching { shape() }.getOrNull() ?: continue
-                if (!candidate.isUsable()) continue
-                if (candidate.hasReplies() || response == null) {
-                    response = candidate.mergedWith(response)
-                    if (candidate.hasReplies()) break
-                }
-            }
+        val reqPage = if (page == 0) 1 else page
+        // 游客优先：审核中/部分可见帖登录态只给 1 楼甚至空 data，游客能拿全。
+        // 游客拿到回复就用游客（分页每页同策略，避免混源重复/缺楼）；
+        // 游客空/异常/只有 1 楼再互换登录态；全部失败才抛带摘要的异常。
+        // 只看楼主时游客 seeLz 只回楼主楼层，故 seeLz 形态排在非 seeLz 之后兜底，
+        // 但用户明确开只看楼主时优先尊重 seeLz 形态拿到楼主回复。
+        data class Shape(val name: String, val run: suspend () -> PbPageResponse)
+        val shapes = mutableListOf<Shape>()
+        if (seeLz) {
+            shapes += Shape("游客只看楼主") { request(reqPage, guest = true) }
+            shapes += Shape("登录只看楼主") { request(reqPage) }
         }
-        val finalResponse = response ?: throw firstResult.exceptionOrNull() ?: TiebaUnknownException
-        emit(transform(finalResponse))
+        shapes += Shape("游客") { request(reqPage, reqSeeLz = false, guest = true) }
+        shapes += Shape("游客V22") { request(reqPage, reqSeeLz = false, guest = true, useV22 = true) }
+        shapes += Shape("登录") { request(reqPage, reqSeeLz = false) }
+        if (reqPage != 1) {
+            shapes += Shape("游客第1页") { request(1, reqSeeLz = false, guest = true) }
+            shapes += Shape("登录第1页") { request(1, reqSeeLz = false) }
+        }
+        if (sortType != 0) {
+            shapes += Shape("游客正序") { request(reqPage, reqSortType = 0, reqSeeLz = false, guest = true) }
+        }
+
+        val diag = mutableListOf<String>()
+        var best: PbPageResponse? = null
+        for (shape in shapes) {
+            val result = runCatching { shape.run() }
+            val candidate = result.getOrNull()
+            if (candidate == null) {
+                val e = result.exceptionOrNull()
+                diag += "${shape.name}:异常${e?.javaClass?.simpleName}" +
+                    ((e as? TiebaException)?.let { "(${it.code})" } ?: "")
+                continue
+            }
+            diag += "${shape.name}:${candidate.describe()}"
+            if (!candidate.isUsable()) {
+                // 空 post_list 但可能有 thread/first_floor，留作合并底料
+                if (best == null && candidate.data_ != null) best = candidate
+                continue
+            }
+            if (candidate.hasReplies()) {
+                best = candidate.mergedWith(best)
+                break
+            }
+            // 只有 1 楼：先留着，继续试其他形态找回复
+            if (best == null || !best.isUsable()) best = candidate.mergedWith(best)
+        }
+        val finalResponse = best?.takeIf { it.isUsable() }
+            ?: throw PbPageAllFailedException(diag.joinToString("；"))
+        emit(transform(finalResponse, threadId))
     }
 
-    private fun transform(response: PbPageResponse): PbPageResponse {
-        val rawData = response.data_ ?: throw TiebaUnknownException
-        if (rawData.post_list.isEmpty()) {
-            throw EmptyDataException
-        }
-        // 游客响应可能缺 page/forum/anti/thread.author，缺字段补默认值而不是
-        // 抛 TiebaUnknownException——beta.6 在部分设备上拿到回复却因缺字段
-        // 被 transform/UI 判死，表现为点评论报错/不显示。
-        val thread = rawData.thread?.let { t ->
-            if (t.author != null) t
-            else t.copy(
-                author = rawData.user_list.firstOrNull { it.id == t.authorId }
-                    ?: User(id = t.authorId)
-            )
-        } ?: throw TiebaUnknownException
-        val author = thread.author ?: throw TiebaUnknownException
+    /** 全字段兜底，任何形状都不抛：缺 thread/author/page/forum/anti 就合成。 */
+    internal fun transform(response: PbPageResponse, threadId: Long): PbPageResponse {
+        val rawData = response.data_ ?: PbPageResponseData()
+        val firstFloor = rawData.post_list.firstOrNull { it.floor == 1 }
+            ?: rawData.first_floor_post
+        val authorId = rawData.thread?.authorId?.takeIf { it != 0L }
+            ?: rawData.thread?.author?.id?.takeIf { it != 0L }
+            ?: firstFloor?.author_id?.takeIf { it != 0L }
+            ?: firstFloor?.author?.id ?: 0L
+        val author = rawData.thread?.author
+            ?: rawData.user_list.firstOrNull { it.id == authorId }
+            ?: firstFloor?.author
+            ?: User(id = authorId)
+        val thread = (rawData.thread ?: ThreadInfo(
+            id = threadId,
+            title = firstFloor?.title.orEmpty(),
+            replyNum = rawData.post_list.size,
+            authorId = authorId,
+        )).copy(
+            id = rawData.thread?.id?.takeIf { it != 0L } ?: threadId,
+            author = author,
+            authorId = authorId,
+        )
         val data = rawData.copy(
             page = rawData.page ?: Page(current_page = 1, new_total_page = 1),
             forum = rawData.forum ?: SimpleForum(),
@@ -149,43 +183,36 @@ object PbPageRepository {
             thread = thread,
         )
         val userList = data.user_list
-        fun authorOf(authorId: Long, existing: User?): User =
-            existing ?: userList.firstOrNull { user -> user.id == authorId }
-            ?: User(id = authorId)
-        val postList = data.post_list.map {
-            val postAuthor = authorOf(it.author_id, it.author)
-            it.copy(
-                author_id = postAuthor.id,
-                author = postAuthor,
-                from_forum = data.forum,
-                tid = thread.id,
-                sub_post_list = it.sub_post_list?.copy(
-                    sub_post_list = it.sub_post_list.sub_post_list.map { subPost ->
-                        subPost.copy(
-                            author = authorOf(subPost.author_id, subPost.author)
-                        )
-                    }
-                ),
-                origin_thread_info = OriginThreadInfo(
-                    author = author
+        fun authorOf(id: Long, existing: User?): User =
+            existing ?: userList.firstOrNull { it.id == id } ?: User(id = id)
+        // 去重：重复 id（含多个 id=0）会让 LazyColumn key 冲突直接闪退
+        val seen = mutableSetOf<Long>()
+        val postList = data.post_list
+            .filter { it.id == 0L || seen.add(it.id) }
+            .mapIndexed { index, post ->
+                val postAuthor = authorOf(post.author_id, post.author)
+                post.copy(
+                    id = if (post.id == 0L) -(index + 1L) else post.id,
+                    author_id = postAuthor.id,
+                    author = postAuthor,
+                    from_forum = data.forum,
+                    tid = thread.id,
+                    sub_post_list = post.sub_post_list?.copy(
+                        sub_post_list = post.sub_post_list.sub_post_list.map { sub ->
+                            sub.copy(author = authorOf(sub.author_id, sub.author))
+                        }
+                    ),
+                    origin_thread_info = OriginThreadInfo(author = author)
                 )
-            )
-        }
+            }
         val firstPost = postList.firstOrNull { it.floor == 1 }
             ?: data.first_floor_post?.copy(
                 author_id = author.id,
                 author = author,
                 from_forum = data.forum,
                 tid = thread.id,
-                sub_post_list = data.first_floor_post.sub_post_list?.copy(
-                    sub_post_list = data.first_floor_post.sub_post_list.sub_post_list.map { subPost ->
-                        subPost.copy(
-                            author = authorOf(subPost.author_id, subPost.author)
-                        )
-                    }
-                )
             )
-
+            ?: postList.firstOrNull()?.copy(floor = 1)
         return response.copy(
             data_ = data.copy(
                 post_list = postList,

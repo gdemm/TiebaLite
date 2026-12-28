@@ -74,33 +74,39 @@ fun buildCommonRequest(
     stoken: String? = null,
     tbs: String? = null,
     guestIdentity: Boolean = false,
+    guestCuidParam: String? = null,
 ): CommonRequest {
-    // 游客兜底用全新随机设备标识，避免服务端按 cuid/imei 把请求关联回登录账号继续过滤回复
-    val guestCuid = if (guestIdentity) java.util.UUID.randomUUID().toString().replace("-", "") else null
+    // 游客用全新随机设备标识，且 header/body/cookie 必须同一 cuid
+    // （beta.7 各处各随机一个，身份不一致像伪造请求）；机型/系统/屏幕用通用值，
+    // 不泄漏本机指纹，避免服务端按设备关联回本机继续过滤回复
+    val guestCuid = if (guestIdentity) guestCuidParam
+        ?: java.util.UUID.randomUUID().toString().replace("-", "") else null
+    val guestModel = "SM-S9180"
+    val guestBrand = "samsung"
     return when (clientVersion) {
     ClientVersion.TIEBA_V11 -> {
         CommonRequest(
-            BDUSS = bduss ?: AccountUtil.getBduss(),
-            _client_id = ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
+            BDUSS = if (guestIdentity) "" else bduss ?: AccountUtil.getBduss(),
+            _client_id = if (guestIdentity) "wappc_${System.currentTimeMillis()}_123" else ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
             _client_type = 2,
             _client_version = clientVersion.version,
-            _os_version = "${Build.VERSION.SDK_INT}",
-            _phone_imei = MobileInfoUtil.getIMEI(context),
+            _os_version = if (guestIdentity) "15" else "${Build.VERSION.SDK_INT}",
+            _phone_imei = if (guestIdentity) "" else MobileInfoUtil.getIMEI(context),
             _timestamp = System.currentTimeMillis(),
-            brand = Build.BRAND,
-            c3_aid = UIDUtil.getAid(),
-            cuid = CuidUtils.getNewCuid(),
-            cuid_galaxy2 = CuidUtils.getNewCuid(),
+            brand = if (guestIdentity) guestBrand else Build.BRAND,
+            c3_aid = if (guestIdentity) "" else UIDUtil.getAid(),
+            cuid = guestCuid ?: CuidUtils.getNewCuid(),
+            cuid_galaxy2 = guestCuid ?: CuidUtils.getNewCuid(),
             cuid_gid = "",
             from = "1024324o",
             is_teenager = 0,
             lego_lib_version = "3.0.0",
-            model = Build.MODEL,
+            model = if (guestIdentity) guestModel else Build.MODEL,
             net_type = 1,
-            oaid = OAID().toJson(),
+            oaid = if (guestIdentity) "" else OAID().toJson(),
             pversion = "1.0.3",
-            sample_id = ClientUtils.sampleId,
-            stoken = stoken ?: AccountUtil.getSToken(),
+            sample_id = if (guestIdentity) null else ClientUtils.sampleId,
+            stoken = if (guestIdentity) "" else stoken ?: AccountUtil.getSToken(),
         )
     }
 
@@ -108,15 +114,15 @@ fun buildCommonRequest(
         val isV22 = clientVersion == ClientVersion.TIEBA_V22
         CommonRequest(
             BDUSS = bduss ?: AccountUtil.getBduss(),
-            _client_id = if (guestIdentity) "wappc_${System.currentTimeMillis()}_guest" else ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
+            _client_id = if (guestIdentity) "wappc_${System.currentTimeMillis()}_123" else ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
             _client_type = 2,
             _client_version = clientVersion.version,
-            _os_version = "${Build.VERSION.SDK_INT}",
+            _os_version = if (guestIdentity) "15" else "${Build.VERSION.SDK_INT}",
             _phone_imei = if (guestIdentity) "" else MobileInfoUtil.getIMEI(context),
             _timestamp = System.currentTimeMillis(),
             active_timestamp = if (guestIdentity) System.currentTimeMillis() else ClientUtils.activeTimestamp,
             android_id = if (guestIdentity) "" else base64Encode(UIDUtil.getAndroidId("000")),
-            brand = Build.BRAND,
+            brand = if (guestIdentity) guestBrand else Build.BRAND,
             c3_aid = if (guestIdentity) "" else UIDUtil.getAid(),
             cmode = 1,
             cuid = guestCuid ?: CuidUtils.getNewCuid(),
@@ -134,16 +140,16 @@ fun buildCommonRequest(
             is_teenager = 0,
             last_update_time = if (guestIdentity) System.currentTimeMillis() - 24L * 3600 * 1000 else App.Config.appLastUpdateTime,
             lego_lib_version = "3.0.0",
-            model = Build.MODEL,
+            model = if (guestIdentity) guestModel else Build.MODEL,
             net_type = 1,
             oaid = "",
             personalized_rec_switch = 1,
             pversion = "1.0.3",
             q_type = 0,
             sample_id = if (guestIdentity) null else ClientUtils.sampleId,
-            scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-            scr_h = getScreenHeight(),
-            scr_w = getScreenWidth(),
+            scr_dip = if (guestIdentity) 2.75 else App.ScreenInfo.DENSITY.toDouble(),
+            scr_h = if (guestIdentity) 2400 else getScreenHeight(),
+            scr_w = if (guestIdentity) 1080 else getScreenWidth(),
             sdk_ver = if (isV22) "3.36.0" else "2.34.0",
             start_scheme = "",
             start_type = 1,
@@ -157,23 +163,23 @@ fun buildCommonRequest(
 
     ClientVersion.TIEBA_V12_POST -> {
         CommonRequest(
-            BDUSS = AccountUtil.getBduss(),
-            _client_id = ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
+            BDUSS = if (guestIdentity) "" else AccountUtil.getBduss(),
+            _client_id = if (guestIdentity) "wappc_${System.currentTimeMillis()}_123" else ClientUtils.clientId ?: RetrofitTiebaApi.randomClientId,
             _client_type = 2,
             _client_version = clientVersion.version,
-            _os_version = "${Build.VERSION.SDK_INT}", // TODO
-            _phone_imei = MobileInfoUtil.getIMEI(context),
+            _os_version = if (guestIdentity) "15" else "${Build.VERSION.SDK_INT}",
+            _phone_imei = if (guestIdentity) "" else MobileInfoUtil.getIMEI(context),
             _timestamp = System.currentTimeMillis(),
             active_timestamp = if (guestIdentity) System.currentTimeMillis() else ClientUtils.activeTimestamp,
-            android_id = UIDUtil.getAndroidId("000"),
+            android_id = if (guestIdentity) "" else UIDUtil.getAndroidId("000"),
             applist = "",
-            brand = Build.BRAND,
+            brand = if (guestIdentity) guestBrand else Build.BRAND,
             c3_aid = if (guestIdentity) "" else UIDUtil.getAid(),
             cmode = 1,
             cuid = guestCuid ?: CuidUtils.getNewCuid(),
             cuid_galaxy2 = guestCuid ?: CuidUtils.getNewCuid(),
             cuid_gid = "",
-            device_score = "${DeviceUtils.getDeviceScore()}",
+            device_score = if (guestIdentity) "" else "${DeviceUtils.getDeviceScore()}",
             event_day = SimpleDateFormat("yyyyMdd", Locale.getDefault()).format(
                 Date(
                     System.currentTimeMillis()
@@ -186,24 +192,24 @@ fun buildCommonRequest(
             is_teenager = 0,
             last_update_time = if (guestIdentity) System.currentTimeMillis() - 24L * 3600 * 1000 else App.Config.appLastUpdateTime,
             lego_lib_version = "3.0.0",
-            model = Build.MODEL,
+            model = if (guestIdentity) guestModel else Build.MODEL,
             net_type = 1,
-            oaid = App.Config.encodedOAID,
+            oaid = if (guestIdentity) "" else App.Config.encodedOAID,
             personalized_rec_switch = 1,
             pversion = "1.0.3",
             q_type = 0,
             sample_id = if (guestIdentity) null else ClientUtils.sampleId,
-            scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-            scr_h = getScreenHeight(),
-            scr_w = getScreenWidth(),
+            scr_dip = if (guestIdentity) 2.75 else App.ScreenInfo.DENSITY.toDouble(),
+            scr_h = if (guestIdentity) 2400 else getScreenHeight(),
+            scr_w = if (guestIdentity) 1080 else getScreenWidth(),
             sdk_ver = "2.34.0",
             start_scheme = "",
             start_type = 1,
-            stoken = AccountUtil.getSToken(),
+            stoken = if (guestIdentity) "" else AccountUtil.getSToken(),
             swan_game_ver = "1038000",
             tbs = tbs,
             user_agent = getUserAgent("tieba/${clientVersion.version}"),
-            z_id = AccountUtil.getAccountInfo { zid }
+            z_id = if (guestIdentity) null else AccountUtil.getAccountInfo { zid }
         )
     }
     }

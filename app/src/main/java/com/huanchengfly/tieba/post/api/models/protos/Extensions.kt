@@ -275,8 +275,8 @@ val List<PbContent>.renders: ImmutableList<PbContentRender>
                 }
 
                 3 -> {
-                    val width = it.bsize.split(",")[0].toInt()
-                    val height = it.bsize.split(",")[1].toInt()
+                    val width = it.bsize.split(",").getOrNull(0)?.toIntOrNull() ?: 0
+                    val height = it.bsize.split(",").getOrNull(1)?.toIntOrNull() ?: 0
                     renders.add(
                         PicContentRender(
                             picUrl = it.picUrl,
@@ -312,8 +312,8 @@ val List<PbContent>.renders: ImmutableList<PbContentRender>
 
                 5 -> {
                     if (it.src.isNotBlank()) {
-                        val width = it.bsize.split(",")[0].toInt()
-                        val height = it.bsize.split(",")[1].toInt()
+                        val width = it.bsize.split(",").getOrNull(0)?.toIntOrNull() ?: 0
+                        val height = it.bsize.split(",").getOrNull(1)?.toIntOrNull() ?: 0
                         renders.add(
                             VideoContentRender(
                                 videoUrl = it.link,
@@ -351,8 +351,8 @@ val List<PbContent>.renders: ImmutableList<PbContentRender>
                 }
 
                 20 -> {
-                    val width = it.bsize.split(",")[0].toInt()
-                    val height = it.bsize.split(",")[1].toInt()
+                    val width = it.bsize.split(",").getOrNull(0)?.toIntOrNull() ?: 0
+                    val height = it.bsize.split(",").getOrNull(1)?.toIntOrNull() ?: 0
                     renders.add(
                         PicContentRender(
                             picUrl = it.src,

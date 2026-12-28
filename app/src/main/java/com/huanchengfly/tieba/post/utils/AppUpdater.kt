@@ -26,6 +26,9 @@ object AppUpdater {
         val apkUrl: String,
     )
 
+    // bf 手机到 GitHub 不通（下载 404），更新检查+下载走 xibu 镜像
+    // （与 SkyPulse APK 同一 GitHub Pages 域名，手机可达）；GitHub Atom 作兜底
+    private const val MIRROR_LATEST_URL = "https://xibu.mokaa.ccwu.cc/tieba/latest.json"
     private const val FEED_URL = "https://github.com/gdemm/TiebaLite/releases.atom"
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -52,6 +55,18 @@ object AppUpdater {
     }
 
     suspend fun checkLatest(): Release? = withContext(Dispatchers.IO) {
+        runCatching {
+            val mirrorRequest = Request.Builder()
+                .url(MIRROR_LATEST_URL)
+                .header("User-Agent", "TiebaLite/${BuildConfig.VERSION_NAME}")
+                .build()
+            client.newCall(mirrorRequest).execute().use { response ->
+                if (response.isSuccessful) {
+                    val body = response.body?.string()
+                    if (!body.isNullOrBlank()) parseMirror(body)?.let { return@withContext it }
+                }
+            }
+        }
         val request = Request.Builder()
             .url(FEED_URL)
             .header("User-Agent", "TiebaLite/${BuildConfig.VERSION_NAME}")
@@ -61,6 +76,16 @@ object AppUpdater {
             val body = response.body?.string() ?: return@withContext null
             parseFeed(body)
         }
+    }
+
+    internal fun parseMirror(json: String): Release? {
+        val version = Regex("\"version\"\s*:\s*\"([^\"]+)\"")
+            .find(json)?.groupValues?.get(1) ?: return null
+        val url = Regex("\"url\"\s*:\s*\"([^\"]+)\"")
+            .find(json)?.groupValues?.get(1) ?: return null
+        val notes = Regex("\"notes\"\s*:\s*\"([^\"]*)\"")
+            .find(json)?.groupValues?.get(1).orEmpty()
+        return Release(tag = "v$version", version = version, notes = notes, apkUrl = url)
     }
 
     internal fun parseFeed(xml: String): Release? {

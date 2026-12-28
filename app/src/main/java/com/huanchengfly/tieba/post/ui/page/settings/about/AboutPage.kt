@@ -19,6 +19,7 @@ import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,6 +51,7 @@ fun AboutPage(
 ) {
     var lastClickTime by remember { mutableLongStateOf(0L) }
     var manualCheckSignal by remember { mutableIntStateOf(0) }
+    var crashLogText by remember { mutableStateOf<String?>(null) }
     UpdateDialogHost(manualCheckSignal = manualCheckSignal)
     var clickCount by remember { mutableIntStateOf(0) }
 
@@ -124,6 +126,29 @@ fun AboutPage(
                     Text(text = "检查更新", modifier = Modifier.padding(vertical = 4.dp))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    shape = RoundedCornerShape(100),
+                    colors = ButtonDefaults.textButtonColors(
+                        backgroundColor = ExtendedTheme.colors.text.copy(alpha = 0.1f),
+                        contentColor = ExtendedTheme.colors.text
+                    ),
+                    onClick = {
+                        crashLogText = com.huanchengfly.tieba.post.utils.CrashLog.read(context)
+                            ?: "暂无崩溃记录"
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "查看最近崩溃日志", modifier = Modifier.padding(vertical = 4.dp))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                crashLogText?.let { log ->
+                    Text(
+                        text = log.take(3000),
+                        style = MaterialTheme.typography.caption,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 Text(
                     text = stringResource(id = R.string.tip_about, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.caption,

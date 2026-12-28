@@ -1245,6 +1245,7 @@ object MixedTiebaApiImpl : ITiebaApi {
         val version = if (useV22) ClientVersion.TIEBA_V22 else ClientVersion.TIEBA_V12
         val api = if (useV22) RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V22_API
             else RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API
+        val gcuid = if (guest) guestCuid() else null
         return api.pbPageFlow(
             buildProtobufRequestBody(
                 PbPageRequest(
@@ -1253,7 +1254,8 @@ object MixedTiebaApiImpl : ITiebaApi {
                             clientVersion = version,
                             bduss = if (guest) "" else null,
                             stoken = if (guest) "" else null,
-                            guestIdentity = guest
+                            guestIdentity = guest,
+                            guestCuidParam = gcuid
                         ),
                         kz = threadId,
                         pid = postId,
@@ -1291,9 +1293,9 @@ object MixedTiebaApiImpl : ITiebaApi {
                         request_times = 0,
                         rn = 15,
                         s_model = 0,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-                        scr_h = getScreenHeight(),
-                        scr_w = getScreenWidth(),
+                        scr_dip = if (guest) 2.75 else App.ScreenInfo.DENSITY.toDouble(),
+                        scr_h = if (guest) 2400 else getScreenHeight(),
+                        scr_w = if (guest) 1080 else getScreenWidth(),
                         similar_from = 0,
                         source_type = 2,
                         st_type = stType,
@@ -1306,9 +1308,9 @@ object MixedTiebaApiImpl : ITiebaApi {
                 needSToken = !guest
             ),
             clientUserToken = if (guest) "" else null,
-            cuid = if (guest) guestCuid() else null,
-            cuidGalaxy2 = if (guest) guestCuid() else null,
-            cookie = if (guest) "ka=open" else null,
+            cuid = gcuid,
+            cuidGalaxy2 = gcuid,
+            cookie = if (guest) "ka=open;CUID=$gcuid;TBBRAND=SM-S9180;" else null,
             cuidGalaxy3 = if (guest) "" else null,
             clientLogId = if (guest) System.currentTimeMillis().toString() else null
         )
@@ -1326,19 +1328,20 @@ object MixedTiebaApiImpl : ITiebaApi {
         val version = if (useV12) ClientVersion.TIEBA_V12 else ClientVersion.TIEBA_V22
         val api = if (useV12) RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V12_API
             else RetrofitTiebaApi.OFFICIAL_PROTOBUF_TIEBA_V22_API
+        val gcuid = if (guest) guestCuid() else null
         return api.pbFloorFlow(
             buildProtobufRequestBody(
                 PbFloorRequest(
                     PbFloorRequestData(
-                        common = buildCommonRequest(clientVersion = version, bduss = if (guest) "" else null, stoken = if (guest) "" else null, guestIdentity = guest),
+                        common = buildCommonRequest(clientVersion = version, bduss = if (guest) "" else null, stoken = if (guest) "" else null, guestIdentity = guest, guestCuidParam = gcuid),
                         forum_id = forumId,
                         kz = threadId,
                         pid = postId,
                         pn = page,
                         spid = subPostId,
-                        scr_dip = App.ScreenInfo.DENSITY.toDouble(),
-                        scr_h = getScreenHeight(),
-                        scr_w = getScreenWidth(),
+                        scr_dip = if (guest) 2.75 else App.ScreenInfo.DENSITY.toDouble(),
+                        scr_h = if (guest) 2400 else getScreenHeight(),
+                        scr_w = if (guest) 1080 else getScreenWidth(),
                         is_comm_reverse = 0,
                         ori_ugc_type = 0
                     )
@@ -1347,9 +1350,9 @@ object MixedTiebaApiImpl : ITiebaApi {
                 needSToken = false
             ),
             clientUserToken = if (guest) "" else null,
-            cuid = if (guest) guestCuid() else null,
-            cuidGalaxy2 = if (guest) guestCuid() else null,
-            cookie = if (guest) "ka=open" else null,
+            cuid = gcuid,
+            cuidGalaxy2 = gcuid,
+            cookie = if (guest) "ka=open;CUID=$gcuid;TBBRAND=SM-S9180;" else null,
             cuidGalaxy3 = if (guest) "" else null,
             clientLogId = if (guest) System.currentTimeMillis().toString() else null
         )

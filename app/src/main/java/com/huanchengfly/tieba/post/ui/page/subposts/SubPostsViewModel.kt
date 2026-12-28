@@ -76,41 +76,47 @@ class SubPostsViewModel @Inject constructor() :
         private fun pbFloorWithFallback(threadId: Long, postId: Long, forumId: Long, page: Int, subPostId: Long): Flow<PbFloorResponse> = flow {
             suspend fun req(guest: Boolean = false, useV12: Boolean = false) =
                 TiebaApi.getInstance().pbFloorFlow(threadId, postId, forumId, page, subPostId, guest, useV12).first()
-            var resp = runCatching { req() }.getOrNull()
-            // 楼中楼被过滤时 post 还在、subpost_list 为空，beta.6 只在 post 为空时
-            // 才兜底，点开楼中楼仍是空的。空列表也触发游客兜底。
-            if (resp?.data_?.post == null || resp.data_?.subpost_list.isNullOrEmpty()) {
-                for (shape in listOf<suspend () -> PbFloorResponse>(
-                    { req(guest = true) }, { req(guest = true, useV12 = true) }, { req(useV12 = true) }
-                )) {
-                    val c = runCatching { shape() }.getOrNull() ?: continue
-                    val cd = c.data_ ?: continue
-                    if (cd.post == null) continue
-                    if (!cd.subpost_list.isNullOrEmpty() || resp?.data_?.post == null) {
-                        val fb = resp?.data_
-                        resp = if (fb == null) c else c.copy(
-                            data_ = cd.copy(
-                                page = cd.page ?: fb.page,
-                                anti = cd.anti ?: fb.anti,
-                                thread = cd.thread ?: fb.thread,
-                                forum = cd.forum ?: fb.forum,
-                            )
-                        )
-                        if (!cd.subpost_list.isNullOrEmpty()) break
-                    }
+            // 游客优先，异常/空子回复互换登录态；全部失败才抛带摘要异常
+            val shapes = listOf(
+                "游客" to suspend { req(guest = true) },
+                "游客V12" to suspend { req(guest = true, useV12 = true) },
+                "登录" to suspend { req() },
+                "登录V12" to suspend { req(useV12 = true) },
+            )
+            val diag = mutableListOf<String>()
+            var resp: PbFloorResponse? = null
+            for ((name, shape) in shapes) {
+                val result = runCatching { shape() }
+                val c = result.getOrNull()
+                if (c == null) {
+                    diag += "$name:异常${result.exceptionOrNull()?.javaClass?.simpleName}"
+                    continue
                 }
+                val cd = c.data_
+                diag += "$name:post=${cd?.post != null} 子回复${cd?.subpost_list?.size ?: 0}"
+                if (cd?.post == null) continue
+                val fb = resp?.data_
+                resp = if (fb == null) c else c.copy(
+                    data_ = cd.copy(
+                        page = cd.page ?: fb.page,
+                        anti = cd.anti ?: fb.anti,
+                        thread = cd.thread ?: fb.thread,
+                        forum = cd.forum ?: fb.forum,
+                    )
+                )
+                if (!cd.subpost_list.isNullOrEmpty()) break
             }
-            emit(resp ?: throw com.huanchengfly.tieba.post.api.retrofit.exception.TiebaUnknownException)
+            emit(resp ?: throw com.huanchengfly.tieba.post.repository.PbPageAllFailedException(diag.joinToString("；")))
         }
 
         private fun SubPostsUiIntent.Load.producePartialChange(): Flow<SubPostsPartialChange.Load> =
             pbFloorWithFallback(threadId, postId, forumId, page, subPostId)
                 .map<PbFloorResponse, SubPostsPartialChange.Load> { response ->
-                    val post = checkNotNull(response.data_?.post)
-                    val page = checkNotNull(response.data_?.page)
-                    val forum = checkNotNull(response.data_?.forum)
-                    val thread = checkNotNull(response.data_?.thread)
-                    val anti = checkNotNull(response.data_?.anti)
+                    val post = response.data_?.post ?: Post(id = postId)
+                    val page = response.data_?.page ?: com.huanchengfly.tieba.post.api.models.protos.Page(current_page = 1, new_total_page = 1)
+                    val forum = response.data_?.forum ?: SimpleForum()
+                    val thread = response.data_?.thread ?: com.huanchengfly.tieba.post.api.models.protos.ThreadInfo(id = threadId)
+                    val anti = response.data_?.anti ?: Anti()
                     val subPosts = response.data_?.subpost_list.orEmpty().map {
                         SubPostItemData(
                             it.wrapImmutable(),
@@ -136,7 +142,7 @@ class SubPostsViewModel @Inject constructor() :
         private fun SubPostsUiIntent.LoadMore.producePartialChange(): Flow<SubPostsPartialChange.LoadMore> =
             pbFloorWithFallback(threadId, postId, forumId, page, subPostId)
                 .map<PbFloorResponse, SubPostsPartialChange.LoadMore> { response ->
-                    val page = checkNotNull(response.data_?.page)
+                    val page = response.data_?.page ?: com.huanchengfly.tieba.post.api.models.protos.Page(current_page = 1, new_total_page = 1)
                     val subPosts = response.data_?.subpost_list.orEmpty().map {
                         SubPostItemData(
                             it.wrapImmutable(),

@@ -1756,7 +1756,7 @@ fun PostCard(
         postHolder.get { floor > 1 } && !immersiveMode
     }
     val paddingModifier = Modifier.padding(start = if (hasPadding) Sizes.Small + 8.dp else 0.dp)
-    val author = postHolder.get { author!! }
+    val author = postHolder.get { author } ?: com.huanchengfly.tieba.post.api.models.protos.User(id = post.author_id)
     val showTitle = remember(postHolder) {
         post.title.isNotBlank() && post.floor <= 1 && post.is_ntitle != 1
     }

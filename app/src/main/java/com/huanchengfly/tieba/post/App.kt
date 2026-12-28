@@ -72,6 +72,7 @@ class App : Application(), SketchFactory {
 
     override fun onCreate() {
         INSTANCE = this
+        com.huanchengfly.tieba.post.utils.CrashLog.install(this)
         super.onCreate()
         ClientUtils.init(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
